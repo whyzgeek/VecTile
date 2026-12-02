@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Usage guide
+    url: https://github.com/whyzgeek/VecTile/blob/main/docs/USAGE.md
+    about: Controls, Quick Edit, print workflow and engine parameters
+  - name: Report a security vulnerability
+    url: https://github.com/whyzgeek/VecTile/security/advisories/new
+    about: Please report security issues privately

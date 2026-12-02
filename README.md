@@ -1,4 +1,36 @@
-# Vectile
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-wordmark-dark.svg">
+    <img src="docs/assets/logo-wordmark-light.svg" alt="Vectile" width="360">
+  </picture>
+</p>
+
+<p align="center">
+  <strong>Vectorize images. Print posters on any printer.</strong><br>
+  Free, local, open source.
+</p>
+
+<p align="center">
+  <a href="https://github.com/whyzgeek/VecTile/actions/workflows/ci.yml"><img src="https://github.com/whyzgeek/VecTile/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/whyzgeek/VecTile/actions/workflows/codeql.yml"><img src="https://github.com/whyzgeek/VecTile/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
+  <a href="https://github.com/whyzgeek/VecTile/releases"><img src="https://img.shields.io/github/v/release/whyzgeek/VecTile?include_prereleases&sort=semver&label=release" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--2.0-blue" alt="License: GPL-2.0"></a>
+  <br>
+  <img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB?logo=python&logoColor=white" alt="Python 3.10 to 3.13">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey" alt="Windows, macOS, Linux">
+  <a href="https://github.com/astral-sh/uv"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json" alt="uv"></a>
+  <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json" alt="Ruff"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/USAGE.md">Usage guide</a> ·
+  <a href="docs/INSTALL.md">Install options</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+---
 
 **Free, local image vectorizer and poster tiler** — turn PNG, JPG, PDF, or SVG into clean SVG paths, edit in the browser, and print large posters on any normal home or office printer.
 
@@ -113,6 +145,22 @@ Open **http://127.0.0.1:8000** (browser may open automatically).
 
 ---
 
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the dev setup:
+
+```bash
+git clone https://github.com/whyzgeek/VecTile.git && cd VecTile
+uv sync --group dev
+uv run pytest            # test suite
+uv run ruff check .      # lint
+uv run vectile           # run from source
+```
+
+Every pull request is tested on Windows, macOS and Linux. Please report security issues privately; see [SECURITY.md](SECURITY.md).
+
+---
+
 ## License
 
-[GNU General Public License v2.0](LICENSE)
+[GNU General Public License v2.0](LICENSE). The wordmark uses [Outfit](https://github.com/Outfitio/Outfit-Fonts) (SIL Open Font License), converted to outlines.

@@ -10,11 +10,20 @@
 <body>
   <header class="app-header">
     <div class="logo">
-      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="2" y="2" width="10" height="10" rx="2" fill="var(--accent)"/>
-        <rect x="16" y="2" width="10" height="10" rx="2" fill="var(--accent2)"/>
-        <rect x="2" y="16" width="10" height="10" rx="2" fill="var(--accent2)"/>
-        <rect x="16" y="16" width="10" height="10" rx="2" fill="var(--accent)"/>
+      <svg width="28" height="28" viewBox="0 0 128 128" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="hdr-grad" x1="8" y1="8" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#4f52f0"/><stop offset="1" stop-color="#b052f5"/>
+          </linearGradient>
+          <mask id="hdr-sheets">
+            <rect x="4" y="4" width="120" height="120" rx="28" fill="#fff"/>
+            <path d="M64 0V128M0 64H128" stroke="#000" stroke-width="5"/>
+          </mask>
+        </defs>
+        <g mask="url(#hdr-sheets)">
+          <rect width="128" height="128" fill="url(#hdr-grad)"/>
+          <path d="M32 28C40 62 48 100 64 100C80 100 88 62 96 28" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round"/>
+        </g>
       </svg>
       <span class="logo-text">Vectile</span>
     </div>

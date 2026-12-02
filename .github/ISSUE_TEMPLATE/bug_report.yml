@@ -1,0 +1,54 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Upload a PNG (attach it below if you can share it)
+        2. Choose the "Outline / Shapes" preset
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Upload / PDF input
+        - Tracing / presets
+        - Colors panel
+        - Quick Edit
+        - Print / poster PDF
+        - Install / launch
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Vectile version
+      description: Shown at http://127.0.0.1:8000/docs, or run `uv tool list`
+      placeholder: "0.2.0"
+  - type: input
+    id: env
+    attributes:
+      label: OS and browser
+      placeholder: "Windows 11, Chrome 140"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Terminal output or screenshots
+      description: Errors from the terminal running Vectile, or the browser console.
+      render: text
