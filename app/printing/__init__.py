@@ -8,15 +8,15 @@ Phase 2: turn a traced SVG into a print-ready multi-page PDF.
   pdf_generator - top-level: stitches everything into a PDF
 """
 from .paper_sizes import PAPER_SIZES, get_paper_size
+from .pdf_generator import PrintSettings, build_pdf
 from .tiler import TileGrid, TileRect, compute_grid
-from .pdf_generator import build_pdf, PrintSettings
 
 __all__ = [
     "PAPER_SIZES",
-    "get_paper_size",
+    "PrintSettings",
     "TileGrid",
     "TileRect",
-    "compute_grid",
     "build_pdf",
-    "PrintSettings",
+    "compute_grid",
+    "get_paper_size",
 ]

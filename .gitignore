@@ -19,3 +19,11 @@ Desktop.ini
 # IDE
 .vscode/
 .idea/
+
+# Test / lint artifacts
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/

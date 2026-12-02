@@ -2,8 +2,8 @@
 PDF input handling using pypdfium2.
 Converts a PDF page to a PIL Image at a chosen DPI, composited on a white background.
 """
+
 from PIL import Image
-import io
 
 
 def is_pdf(data: bytes) -> bool:

@@ -2,10 +2,12 @@
 VTracer engine — best for color images, illustrations, and photos.
 Uses the `vtracer` Python binding (prebuilt wheels on all platforms).
 """
-import tempfile
 import os
+import tempfile
+
 import vtracer
-from .base import int_param, float_param, select_param
+
+from .base import float_param, int_param, select_param
 
 _ALLOWED = {
     "colormode", "hierarchical", "mode",
@@ -90,7 +92,7 @@ class VtracerEngine:
                 splice_threshold=int(merged["splice_threshold"]),
                 path_precision=int(merged["path_precision"]),
             )
-            with open(out_path, "r", encoding="utf-8") as f:
+            with open(out_path, encoding="utf-8") as f:
                 return f.read()
         finally:
             if os.path.exists(out_path):

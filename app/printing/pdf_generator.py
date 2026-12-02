@@ -21,24 +21,23 @@ from __future__ import annotations
 import io
 import re
 from dataclasses import dataclass, field
-from typing import Optional
 
 from reportlab.graphics import renderPDF
 from reportlab.pdfgen.canvas import Canvas
 from svglib.svglib import svg2rlg
 
 from . import decorations as deco
-from .decorations import MM_TO_PT, Layout, make_layout
+from .decorations import MM_TO_PT, make_layout
 from .paper_sizes import get_paper_size
-from .tiler import TileGrid, compute_grid, poster_intersection_mm, _maybe_swap
+from .tiler import TileGrid, _maybe_swap, compute_grid, poster_intersection_mm
 
 
 @dataclass
 class PrintSettings:
     """All knobs the UI exposes for the Print tab."""
     paper_name: str = "Letter"           # one of PAPER_SIZES, or "Custom"
-    paper_w_mm: Optional[float] = None    # used when paper_name == "Custom"
-    paper_h_mm: Optional[float] = None
+    paper_w_mm: float | None = None    # used when paper_name == "Custom"
+    paper_h_mm: float | None = None
     orientation: str = "portrait"         # "portrait" | "landscape"
     poster_w_mm: float = 420.0            # final printed dimensions
     poster_h_mm: float = 594.0
@@ -50,9 +49,9 @@ class PrintSettings:
     # y growing down). When the three core fields are None, the PDF generator
     # falls back to the legacy "fit-contain, centered" behavior. The frontend
     # computes these explicitly so the preview and the PDF stay in lockstep.
-    image_x_mm: Optional[float] = None
-    image_y_mm: Optional[float] = None
-    image_scale: Optional[float] = None   # mm per source-SVG user unit
+    image_x_mm: float | None = None
+    image_y_mm: float | None = None
+    image_scale: float | None = None   # mm per source-SVG user unit
     image_rotation_deg: float = 0.0       # rotates the image around its centre
 
     # Grid offset (mm) — slides the tile boundaries on the poster so the user
@@ -299,9 +298,9 @@ def build_pdf(svg_str: str, settings: PrintSettings) -> bytes:
     canvas.setTitle("Vectile Poster")
 
     for tile in grid.tiles:
-        if settings.trim_guides_to_poster:
-            if poster_intersection_mm(tile, grid.poster_w_mm, grid.poster_h_mm) is None:
-                continue
+        if (settings.trim_guides_to_poster
+                and poster_intersection_mm(tile, grid.poster_w_mm, grid.poster_h_mm) is None):
+            continue
         canvas.setPageSize(page_size_pt)
         _draw_tile(canvas, drawing, grid, tile, settings,
                    svg_user_w=svg_w, svg_user_h=svg_h)

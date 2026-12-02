@@ -18,13 +18,16 @@ import os
 import time
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, UploadFile, File, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel, Field
 
+from . import __version__
+from . import session as sess
 from .engines import ENGINES
+from .pdf_input import get_page_count, is_pdf, render_page
 from .preprocess import (
     analyze_colors,
     apply_color_layers,
@@ -36,18 +39,16 @@ from .preprocess import (
     remove_key_paths,
     resize_for_preview,
 )
-from .trace_worker import TraceError, trace as run_trace
-from .pdf_input import is_pdf, get_page_count, render_page
-from . import session as sess
 from .printing import (
     PAPER_SIZES,
     PrintSettings,
     build_pdf,
-    compute_grid,
-    get_paper_size,
 )
 from .printing.pdf_generator import compute_settings_grid
-from .printing.tiler import page_label as tile_page_label, poster_intersection_mm
+from .printing.tiler import page_label as tile_page_label
+from .printing.tiler import poster_intersection_mm
+from .trace_worker import TraceError
+from .trace_worker import trace as run_trace
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MB
 
@@ -58,7 +59,7 @@ ALLOWED_MIME = {
 
 STATIC_DIR = Path(__file__).parent / "static"
 
-app = FastAPI(title="Vectile", version="1.0.0")
+app = FastAPI(title="Vectile", version=__version__)
 
 
 @app.middleware("http")
@@ -211,11 +212,11 @@ async def upload(file: UploadFile = File(...)):
         try:
             svg_str = data.decode("utf-8")
         except UnicodeDecodeError:
-            raise HTTPException(400, "SVG must be UTF-8 encoded")
+            raise HTTPException(400, "SVG must be UTF-8 encoded") from None
         try:
             view_w, view_h = parse_svg_user_units(svg_str)
         except ValueError as exc:
-            raise HTTPException(400, str(exc))
+            raise HTTPException(400, str(exc)) from exc
         palette = extract_palette_from_svg(svg_str)
         # Minimal raster placeholder so the session shape stays compatible.
         pil_img = Image.new("RGB", (max(1, int(view_w)), max(1, int(view_h))), "white")
@@ -249,7 +250,7 @@ async def upload(file: UploadFile = File(...)):
             pil_img.verify()
             pil_img = Image.open(io.BytesIO(data))
         except Exception:
-            raise HTTPException(400, "Invalid or corrupt image file")
+            raise HTTPException(400, "Invalid or corrupt image file") from None
         page_count = 1
         kind = "image"
 
@@ -356,9 +357,9 @@ def vectorize(req: VectorizeRequest):
     if getattr(engine, "supports_quantize", True):
         if req.color_layers:
             try:
-                img, key_color = apply_color_layers(img, [l.model_dump() for l in req.color_layers])
+                img, key_color = apply_color_layers(img, [layer.model_dump() for layer in req.color_layers])
             except ValueError as exc:
-                raise HTTPException(400, str(exc))
+                raise HTTPException(400, str(exc)) from exc
         elif req.quantize_colors >= 2:
             img = quantize(img, req.quantize_colors)
 
@@ -372,7 +373,7 @@ def vectorize(req: VectorizeRequest):
         svg = run_trace(req.engine, tmp_path, req.params, key=req.image_id)
         elapsed_ms = int((time.perf_counter() - t0) * 1000)
     except TraceError as exc:
-        raise HTTPException(409 if exc.superseded else 422, str(exc))
+        raise HTTPException(409 if exc.superseded else 422, str(exc)) from exc
     finally:
         if os.path.exists(tmp_path):
             os.unlink(tmp_path)
@@ -481,13 +482,13 @@ async def calculate_print(req: CalculatePrintRequest):
     try:
         grid = compute_settings_grid(view_w, view_h, req.settings.to_settings())
     except (ValueError, KeyError) as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from e
 
     tiles = []
     for t in grid.tiles:
-        if req.settings.trim_guides_to_poster:
-            if poster_intersection_mm(t, grid.poster_w_mm, grid.poster_h_mm) is None:
-                continue
+        if (req.settings.trim_guides_to_poster
+                and poster_intersection_mm(t, grid.poster_w_mm, grid.poster_h_mm) is None):
+            continue
         tiles.append(
             {
                 "col": t.col,
@@ -527,9 +528,9 @@ async def generate_print_pdf(req: TilePdfRequest):
     try:
         pdf_bytes = build_pdf(req.svg, req.settings.to_settings())
     except (ValueError, KeyError) as e:
-        raise HTTPException(400, str(e))
-    except Exception as e:  # noqa: BLE001
-        raise HTTPException(500, f"PDF generation failed: {e}")
+        raise HTTPException(400, str(e)) from e
+    except Exception as e:
+        raise HTTPException(500, f"PDF generation failed: {e}") from e
 
     return Response(
         content=pdf_bytes,

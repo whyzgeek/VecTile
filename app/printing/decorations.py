@@ -27,21 +27,6 @@ _MIN_LABEL_MARGIN_PT = 6.0
 
 _GREY = Color(0.55, 0.55, 0.55)
 _FAINT = Color(0.78, 0.78, 0.78)
-_OVERLAP_FILL = Color(0.0, 0.45, 0.85, alpha=0.06)
-
-# Prefer discard strips (right/bottom) so labels vanish after trim/tape;
-# fall back to covering strips (left/top) on edge tiles with no discard band.
-_LABEL_STRIP_PRIORITY = ("bottom", "right", "left", "top")
-
-
-@dataclass
-class OverlapStrip:
-    """One overlap band on a tile page, in PDF point units (origin bottom-left)."""
-    edge: str  # left | right | top | bottom
-    x: float
-    y: float
-    w: float
-    h: float
 
 
 @dataclass
@@ -90,49 +75,6 @@ def intersection_on_page_pt(
     w_pt = iw * MM_TO_PT
     h_pt = ih * MM_TO_PT
     return (x_left, y_top - h_pt, w_pt, h_pt)
-
-
-def overlap_strips(layout: Layout, tile: TileRect, grid: TileGrid) -> list[OverlapStrip]:
-    """Overlap bands on this tile — the only zones where printed guides may appear."""
-    if grid.overlap_mm <= 0:
-        return []
-    o = grid.overlap_mm * MM_TO_PT
-    strips: list[OverlapStrip] = []
-    if tile.col < grid.cols - 1:
-        strips.append(OverlapStrip("right", layout.x_right - o, layout.y_bottom, o, layout.printable_h_pt))
-    if tile.col > 0:
-        strips.append(OverlapStrip("left", layout.x_left, layout.y_bottom, o, layout.printable_h_pt))
-    if tile.row > 0:
-        strips.append(OverlapStrip("top", layout.x_left, layout.y_top - o, layout.printable_w_pt, o))
-    if tile.row < grid.rows - 1:
-        strips.append(OverlapStrip("bottom", layout.x_left, layout.y_bottom, layout.printable_w_pt, o))
-    return strips
-
-
-def _pick_label_strip(strips: list[OverlapStrip]) -> OverlapStrip | None:
-    by_edge = {s.edge: s for s in strips}
-    for edge in _LABEL_STRIP_PRIORITY:
-        if edge in by_edge:
-            return by_edge[edge]
-    return None
-
-
-def _discard_strips(strips: list[OverlapStrip]) -> list[OverlapStrip]:
-    """Overlap bands on the page you trim away (right + bottom)."""
-    return [s for s in strips if s.edge in ("bottom", "right")]
-
-
-def _strip_text_position(strip: OverlapStrip, role: str) -> tuple[float, float]:
-    """Place label and scale in the same band without overlapping."""
-    cx = strip.x + strip.w / 2
-    cy = strip.y + strip.h / 2
-    if strip.edge in ("left", "right"):
-        offset = strip.h * 0.22
-        cy += offset if role == "label" else -offset
-    else:
-        offset = strip.w * 0.22
-        cx -= offset if role == "label" else offset
-    return cx, cy
 
 
 def _draw_text_in_assembly_margin(
@@ -331,101 +273,3 @@ def draw_overlap_scale_indicator(canvas: Canvas, layout: Layout,
     _draw_text_in_assembly_margin(
         canvas, layout, edge, text, font="Helvetica", size=5, along=0.84,
     )
-
-
-def draw_registration_marks(canvas: Canvas, layout: Layout,
-                            tile: TileRect, grid: TileGrid,
-                            cross_len_mm: float = 4.0) -> None:
-    """Small "+" symbols at every corner where this tile borders another tile.
-
-    Drawn on the printable-area corners that touch interior grid intersections,
-    so adjacent tiles overlay perfectly. The four-tile intersections are drawn
-    on each of the four neighbours.
-    """
-    L = cross_len_mm * MM_TO_PT
-    canvas.saveState()
-    canvas.setStrokeColor(_GREY)
-    canvas.setLineWidth(0.6)
-
-    corners = [
-        # (x, y, has_interior_corner_here?)
-        (layout.x_left,  layout.y_bottom, tile.col > 0 and tile.row < grid.rows - 1),
-        (layout.x_right, layout.y_bottom, tile.col < grid.cols - 1 and tile.row < grid.rows - 1),
-        (layout.x_left,  layout.y_top,    tile.col > 0 and tile.row > 0),
-        (layout.x_right, layout.y_top,    tile.col < grid.cols - 1 and tile.row > 0),
-    ]
-    for (cx, cy, draw) in corners:
-        if not draw:
-            continue
-        canvas.line(cx - L, cy, cx + L, cy)
-        canvas.line(cx, cy - L, cx, cy + L)
-    canvas.restoreState()
-
-
-def draw_page_label(canvas: Canvas, layout: Layout,
-                    tile: TileRect, grid: TileGrid) -> None:
-    """Page label printed in the TOP MARGIN so it gets trimmed off after assembly.
-    Format: 'A1 (1 / 12)'. Drawn at the top-left of the printable area but
-    OUTSIDE it, in the safe-margin zone. Bigger and bolder than before so the
-    user can spot it while sorting pages before gluing.
-    """
-    text = f"{page_label(tile)}  ({tile.page_index + 1} / {grid.total_pages})"
-    canvas.saveState()
-    canvas.setFillColor(_GREY)
-    canvas.setFont("Helvetica-Bold", 9)
-    # Position: 2mm above the printable area's top, aligned to its left edge.
-    canvas.drawString(layout.x_left, layout.y_top + 2 * MM_TO_PT, text)
-    canvas.restoreState()
-
-
-def draw_scale_indicator(canvas: Canvas, layout: Layout, grid: TileGrid) -> None:
-    """Small footer text in the bottom margin: 'Final: 297x420 mm (A3) / 200%'.
-    Drawn outside the printable area in the safe margin.
-    """
-    poster_w_in = grid.poster_w_mm / 25.4
-    poster_h_in = grid.poster_h_mm / 25.4
-    text = (
-        f"Final size: {grid.poster_w_mm:.0f} \u00d7 {grid.poster_h_mm:.0f} mm  "
-        f"({poster_w_in:.1f} \u00d7 {poster_h_in:.1f} in)  "
-        f"\u2022 Page: {grid.paper_w_mm:.0f} \u00d7 {grid.paper_h_mm:.0f} mm "
-        f"\u2022 Overlap: {grid.overlap_mm:.0f} mm"
-    )
-    canvas.saveState()
-    canvas.setFillColor(_GREY)
-    canvas.setFont("Helvetica", 6)
-    # Centre the line in the bottom margin (below the printable area).
-    y = max(2 * MM_TO_PT, (layout.margin_pt - 7) / 2)
-    canvas.drawCentredString(layout.page_w_pt / 2, y, text)
-    canvas.restoreState()
-
-
-def shade_overlap(canvas: Canvas, layout: Layout,
-                  tile: TileRect, grid: TileGrid) -> None:
-    """Faint blue shading on the strips of this tile that overlap with neighbours,
-    so the user can see at a glance where to trim/tape.
-    """
-    if grid.overlap_mm <= 0:
-        return
-
-    o_pt = grid.overlap_mm * MM_TO_PT
-    canvas.saveState()
-    canvas.setFillColor(_OVERLAP_FILL)
-    canvas.setStrokeColor(_OVERLAP_FILL)
-
-    # Right strip (overlaps tile to the right) - drawn on the inside-right of this tile
-    if tile.col < grid.cols - 1:
-        canvas.rect(layout.x_right - o_pt, layout.y_bottom,
-                    o_pt, layout.printable_h_pt, fill=1, stroke=0)
-    # Left strip (overlaps tile to the left)
-    if tile.col > 0:
-        canvas.rect(layout.x_left, layout.y_bottom,
-                    o_pt, layout.printable_h_pt, fill=1, stroke=0)
-    # Top strip (overlaps tile above)
-    if tile.row > 0:
-        canvas.rect(layout.x_left, layout.y_top - o_pt,
-                    layout.printable_w_pt, o_pt, fill=1, stroke=0)
-    # Bottom strip (overlaps tile below)
-    if tile.row < grid.rows - 1:
-        canvas.rect(layout.x_left, layout.y_bottom,
-                    layout.printable_w_pt, o_pt, fill=1, stroke=0)
-    canvas.restoreState()

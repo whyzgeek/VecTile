@@ -3,12 +3,14 @@ Potrace-style engine — best for B&W logos, line art, sketches, and laser-cut p
 Uses vtracer in binary/spline mode with Pillow preprocessing (threshold, invert, sharpen)
 to produce crisp single-color output without requiring native libpotrace.
 """
-import tempfile
 import os
-import vtracer
+import tempfile
+
 import numpy as np
-from PIL import Image, ImageFilter, ImageEnhance
-from .base import int_param, float_param, bool_param, select_param
+import vtracer
+from PIL import Image, ImageEnhance, ImageFilter
+
+from .base import bool_param, float_param, int_param, select_param
 
 _DEFAULTS = {
     "threshold": 128,
@@ -136,7 +138,7 @@ class PotraceEngine:
                 splice_threshold=int(merged["splice_threshold"]),
                 path_precision=int(merged["path_precision"]),
             )
-            with open(out_path, "r", encoding="utf-8") as f:
+            with open(out_path, encoding="utf-8") as f:
                 return f.read()
         finally:
             for p in (in_path, out_path):

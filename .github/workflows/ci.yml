@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - name: Lockfile is up to date
+        run: uv lock --check
+      - name: Install lint tools
+        run: uv sync --locked --only-group dev
+      - name: Ruff
+        run: uv run --no-sync ruff check --output-format=github .
+      - name: requirements.txt matches pyproject.toml
+        run: python3 scripts/check_requirements.py
+      - name: JavaScript syntax
+        run: node --check app/static/app.js
+
+  test:
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.13"]
+        include:
+          - os: ubuntu-latest
+            python: "3.11"
+          - os: ubuntu-latest
+            python: "3.12"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: uv sync --locked --group dev
+      - name: Run tests
+        run: uv run pytest --cov --cov-report=xml --cov-report=term
+      - name: Coverage summary
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        shell: bash
+        run: |
+          {
+            echo '### Coverage'
+            echo '```'
+            uv run coverage report --skip-covered
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage report
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-xml
+          path: coverage.xml
+
+  build:
+    name: Build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [lint]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - name: Build sdist and wheel
+        run: uv build
+      - name: Wheel ships the web UI
+        run: |
+          unzip -l dist/*.whl | tee /tmp/wheel.txt
+          for f in app/static/index.html app/static/app.js app/static/style.css app/static/favicon.svg; do
+            grep -q "$f" /tmp/wheel.txt || { echo "::error::$f missing from wheel"; exit 1; }
+          done
+      - name: Install wheel in a clean environment and start the server
+        run: |
+          uv venv /tmp/smoke --python 3.13
+          uv pip install --python /tmp/smoke/bin/python dist/*.whl
+          cd /tmp
+          timeout 60 /tmp/smoke/bin/python -m uvicorn app.main:app --port 8765 &
+          server_pid=$!
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/api/health; then echo; break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/ | grep -q "<title>"
+          kill "$server_pid"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/

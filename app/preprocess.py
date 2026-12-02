@@ -4,9 +4,9 @@ Image preprocessing utilities: quantize, palette extraction, resize, SVG palette
 import re
 import xml.etree.ElementTree as ET
 from collections import Counter
+
 import numpy as np
 from PIL import Image
-
 
 MAX_PREVIEW_SIDE = 2048  # max px for live-preview resize
 
@@ -116,9 +116,9 @@ def apply_color_layers(img: Image.Image, layers: list[dict]) -> tuple[Image.Imag
     """
     if not layers:
         return img, None
-    src = np.array([_hex_to_rgb(l["color"]) for l in layers], dtype=np.uint8)
-    out = np.array([_hex_to_rgb(l.get("output") or l["color"]) for l in layers], dtype=np.uint8)
-    disabled = np.array([not l.get("enabled", True) for l in layers])
+    src = np.array([_hex_to_rgb(layer["color"]) for layer in layers], dtype=np.uint8)
+    out = np.array([_hex_to_rgb(layer.get("output") or layer["color"]) for layer in layers], dtype=np.uint8)
+    disabled = np.array([not layer.get("enabled", True) for layer in layers])
 
     key = None
     if disabled.any():
@@ -161,9 +161,9 @@ def extract_palette(img: Image.Image, n: int = 16) -> list[str]:
     small = img.convert("RGB").resize((200, 200), Image.LANCZOS)
     quantized = small.quantize(colors=n, method=Image.Quantize.MEDIANCUT, dither=0)
     palette_data = quantized.getpalette()  # flat R,G,B list
-    counts = Counter(quantized.getdata())
-    # Sort by frequency
-    sorted_colors = sorted(counts.keys(), key=lambda idx: -counts[idx])
+    counts = np.bincount(np.asarray(quantized).ravel())
+    # Most frequent palette indices first; unused indices have a zero count.
+    sorted_colors = [int(i) for i in np.argsort(-counts, kind="stable") if counts[i]]
     result = []
     for idx in sorted_colors[:n]:
         r = palette_data[idx * 3]
