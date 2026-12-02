@@ -27,6 +27,8 @@ All notable changes to Vectile are documented here. The format follows
 - Controls that have no effect for the current engine or settings are hidden;
   presets are filtered by engine.
 - The version is defined once, in `app/__init__.py`.
+- Requires svglib 2.x, which no longer pulls in pycairo, so installing on
+  Linux no longer needs the cairo development headers.
 
 ### Fixed
 - Vectile failed to start on Windows (the trace runner used Unix-only

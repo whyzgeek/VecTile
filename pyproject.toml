@@ -33,7 +33,7 @@ dependencies = [
     "numpy",
     "pypdfium2",
     "reportlab",
-    "svglib",
+    "svglib>=2.0",
 ]
 
 [project.urls]
